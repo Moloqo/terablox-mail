@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TheMail — @terablox.store</title>
+<title>TheMail | @terablox.store</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 
-/* TheMail v12 — responsive: wider desktop layout (1400px+) so wide screens stop wasting space.
+/* TheMail v12, responsive: wider desktop layout (1400px+) so wide screens stop wasting space.
    Single file, no server, no external fonts. All Resend calls go through your Worker.
    The Resend API key NEVER lives in this file. What is stored in this browser's localStorage:
    Worker URL + password, sender names, locally sent mail, read marks, draft of the last unsent email. */
@@ -156,22 +156,26 @@ pre.plain{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-si
 .kv:last-child{border-bottom:0}
 .kv b{flex:0 0 130px;font-weight:600}
 </style>
-</head>
+<style id="fps60-opt">
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.fps60-paused,.fps60-paused *{animation-play-state:paused!important}
+img{content-visibility:auto}
+</style></head>
 <body>
 <div id="app"></div>
 <div id="toast-root"></div>
 <script>
 "use strict";
-/* Lapisan data — sama seperti v1, kunci localStorage TIDAK berubah (tbm_*)
+/* Lapisan data, sama seperti v1, kunci localStorage TIDAK berubah (tbm_*)
    supaya pengaturan lama kamu langsung kebawa ke v2. */
-/* ALAMAT WORKER PUBLIK — isi sebelum file ini di-host untuk umum.
+/* ALAMAT WORKER PUBLIK, isi sebelum file ini di-host untuk umum.
    Ini BUKAN rahasia: tamu hanya bisa memakai rute publik (alamat tmp- saja,
-   hanya baca — lihat worker.js). Kata sandi pemilik TIDAK PERNAH ditulis di sini.
+   hanya baca, lihat worker.js). Kata sandi pemilik TIDAK PERNAH ditulis di sini.
    Contoh: "https://terablox-mail-proxy.akunmu.workers.dev"
    Biarkan "" kalau file ini hanya untuk pemakaian pribadi (mode Tamu akan
    memberitahu pengunjung bahwa mode tamu belum diaktifkan). */
 const PUBLIC_WORKER_URL = "https://mail-terablox.lazulias00.workers.dev";
-/* BOOT_MODE — "guest" = halaman utama (langsung mode Tamu, tanpa login Pemilik).
+/* BOOT_MODE, "guest" = halaman utama (langsung mode Tamu, tanpa login Pemilik).
    "owner" = halaman /admin (langsung mode Pemilik / wizard). File admin.html
    adalah salinan file ini dengan nilai ini diganti "owner". */
 const BOOT_MODE = "guest";
@@ -226,14 +230,14 @@ function renderToast(){ updateTitleBadge(); document.getElementById("toast-root"
 function updateTitleBadge(){
   if(typeof unreadCount!=="function") return;
   const n = state.mode==="guest" ? 0 : unreadCount();
-  document.title = n>0 ? "("+n+") TheMail — @terablox.store" : "TheMail — @terablox.store";
+  document.title = n>0 ? "("+n+") TheMail, @terablox.store" : "TheMail, @terablox.store";
 }
 function announceNewMail(prevIds, list, label){
   if(!prevIds || !prevIds.size) return;
   const fresh=list.filter(m=>!prevIds.has(m.id));
   if(!fresh.length) return;
   const n=fresh.length;
-  const msg=(n===1?"1 new email":n+" new emails")+(label?" — "+label:"");
+  const msg=(n===1?"1 new email":n+" new emails")+(label?", "+label:"");
   toast(msg);
   if(state.notifyEnabled && document.hidden && "Notification" in window && Notification.permission==="granted"){
     try{ new Notification("TheMail",{body:msg+"\n"+fresh.slice(0,3).map(m=>displaySender(m.from)+": "+(m.subject||"(no subject)")).join("\n")}); }catch(e){}
@@ -391,7 +395,7 @@ function themeBtn(){ return '<button class="theme-btn" onclick="toggleTheme()" t
 function toggleTheme(){ state.theme = state.theme==="dark" ? "light" : "dark"; LS.set("theme", state.theme); document.documentElement.setAttribute("data-theme", state.theme); render(); }
 function toggleNotify(){
   if(!("Notification" in window)){ toast("This browser does not support notifications."); return; }
-  if(Notification.permission==="denied"){ toast("Notifications are blocked — allow them in your browser settings first."); return; }
+  if(Notification.permission==="denied"){ toast("Notifications are blocked, allow them in your browser settings first."); return; }
   if(Notification.permission==="granted"){ state.notifyEnabled=!state.notifyEnabled; LS.set("notify_enabled", state.notifyEnabled); render(); toast(state.notifyEnabled?"New mail alerts on.":"New mail alerts off."); return; }
   Notification.requestPermission().then(pp=>{ if(pp==="granted"){ state.notifyEnabled=true; LS.set("notify_enabled", true); render(); toast("New mail alerts on."); } else { toast("Notifications not enabled."); } });
 }
@@ -416,14 +420,14 @@ function stepsHtml(){
     +'<div class="step '+(s>1?"done":s===1?"now":"")+'"><span class="num">'+(s>1?"✓":"1")+'</span><br>Connect</div>'
     +'<div class="step '+(s>2?"done":s===2?"now":"")+'"><span class="num">'+(s>2?"✓":"2")+'</span><br>Sender name</div>'
     +'<div class="step '+(s===3?"now":"")+'"><span class="num">3</span><br>Done</div></div>'
-    +'<p class="small" style="text-align:center;margin:0 0 18px">Step '+s+' of 3 — '+esc(label)+'</p>';
+    +'<p class="small" style="text-align:center;margin:0 0 18px">Step '+s+' of 3, '+esc(label)+'</p>';
 }
 function wizardHtml(){
   const s = state.setupStep;
   if(s===1){
     return '<div class="card card-pad"><h1 style="margin-bottom:6px">Connect your email</h1>'
-      +'<p class="muted" style="margin:0 0 18px">This webmail connects through your own Cloudflare Worker — a secure bridge to Resend. Your Resend API key lives in the Worker, not in this file.</p>'
-      +(PUBLIC_WORKER_URL?'<p class="muted" style="margin:0 0 18px">The Worker URL is already set in this file — you only need the password.</p>':'<div class="field"><label for="w-url">Your Worker URL</label><input id="w-url" type="url" placeholder="https://your-worker-name.workers.dev" value="'+esc(cfg.proxyUrl)+'"><p class="hint">This URL appears after you deploy <b>worker.js</b> on Cloudflare. It always ends with <b>.workers.dev</b>.</p></div>')
+      +'<p class="muted" style="margin:0 0 18px">This webmail connects through your own Cloudflare Worker, a secure bridge to Resend. Your Resend API key lives in the Worker, not in this file.</p>'
+      +(PUBLIC_WORKER_URL?'<p class="muted" style="margin:0 0 18px">The Worker URL is already set in this file, you only need the password.</p>':'<div class="field"><label for="w-url">Your Worker URL</label><input id="w-url" type="url" placeholder="https://your-worker-name.workers.dev" value="'+esc(cfg.proxyUrl)+'"><p class="hint">This URL appears after you deploy <b>worker.js</b> on Cloudflare. It always ends with <b>.workers.dev</b>.</p></div>')
 +'<div class="field"><label for="w-pass">Worker password</label><div class="input-row"><input id="w-pass" type="'+(state.showPass?"text":"password")+'" placeholder="Exactly as you set it in the Worker" value="'+esc(cfg.proxyPassword)+'"><button class="icon-btn" type="button" onclick="togglePass()" title="Show / hide password">'+(state.showPass?ic('eye-off'):ic('eye'))+'</button></div><p class="hint">This is the password you created in the Worker yourself (not the Resend API key). It is case-sensitive.</p></div>'
       +'<p class="err" id="wizard-msg"></p>'
       +'<button class="btn btn-primary btn-block" id="wizard-test" onclick="doWizardTest()">Test connection →</button>'
@@ -439,7 +443,7 @@ function wizardHtml(){
       +'<p style="text-align:center;margin:14px 0 0"><button class="btn" style="border:0" onclick="finishWizard()">Skip for now</button></p></div>';
   }
   return '<div class="card card-pad" style="text-align:center"><div style="color:var(--ok)">'+ic('check-circle',44)+'</div><h1 style="margin:10px 0 6px">Ready to go!</h1>'
-    +'<p class="muted" style="margin:0 0 18px">Connected, and your sender name is saved. Incoming mail will show in your Inbox — press <b>Refresh</b> any time, or leave this page open and new mail is checked automatically every 2 minutes.</p>'
+    +'<p class="muted" style="margin:0 0 18px">Connected, and your sender name is saved. Incoming mail will show in your Inbox, press <b>Refresh</b> any time, or leave this page open and new mail is checked automatically every 2 minutes.</p>'
     +'<button class="btn btn-primary btn-block" onclick="finishWizard()">Open Inbox →</button></div>';
 }
 function togglePass(){ state.showPass=!state.showPass; render(); }
@@ -471,7 +475,7 @@ function listHtml(){
   if(state.error) return '<div class="card card-pad"><span class="err">'+esc(state.error)+'</span><br><br><button class="btn" onclick="loadInbox()">Try again</button></div>';
   if(!list.length){
     if(state.unreadOnly && !state.search) return '<div class="card empty"><b>No unread emails</b>You are all caught up.<br><br><button class="btn" onclick="toggleUnreadOnly()">Show all emails</button></div>';
-    if(state.activeAddress && !state.search) return '<div class="card empty"><b>No mail for '+esc(state.activeAddress)+' yet</b>This address is active — mail sent here will show up here.<br><br><button class="btn" onclick="setActiveAddress(\'\')">View all addresses</button></div>';
+    if(state.activeAddress && !state.search) return '<div class="card empty"><b>No mail for '+esc(state.activeAddress)+' yet</b>This address is active, mail sent here will show up here.<br><br><button class="btn" onclick="setActiveAddress(\'\')">View all addresses</button></div>';
     return '<div class="card empty"><b>'+(state.search?"No results":"No incoming mail yet")+'</b>'+(state.search?"Try a different keyword.":("Mail to any @"+esc(cfg.domain)+" address will show up here.<br>Press the <b>Refresh</b> button above to check now."))+"</div>";
   }
   return '<div class="card"><ul class="list" id="mail-list">'+list.map(m=>{
@@ -480,14 +484,14 @@ function listHtml(){
       +'<span class="avatar">'+esc(initialsOf(m.from))+'</span>'
       +'<span class="row-main"><span class="row-top"><span class="row-from">'+esc(displaySender(m.from))+'</span><span class="row-date">'+esc(fmtListDate(m.created_at))+'</span></span>'
       +'<span class="row-subj">'+esc(m.subject)+'</span>'
-      +'<span style="display:flex;gap:6px;align-items:center"><span class="row-snip" style="flex:1">'+esc(m.snippet||"—")+'</span>'+(m.attachments&&m.attachments.length?ic('paperclip',14):'')+(unread?'<span class="dot"></span>':'')+'</span></span></button></li>';
+      +'<span style="display:flex;gap:6px;align-items:center"><span class="row-snip" style="flex:1">'+esc(m.snippet||"-")+'</span>'+(m.attachments&&m.attachments.length?ic('paperclip',14):'')+(unread?'<span class="dot"></span>':'')+'</span></span></button></li>';
   }).join("")+"</ul></div>";
 }
 function renderListOnly(){ const el=document.getElementById("mail-list"); if(!el) return; const y=window.scrollY; render(); window.scrollTo(0,y); }
 
 /* ===== Tab Alamat Email =====
    Jujur soal batasnya: Resend (catch-all) TIDAK menyimpan daftar alamat
-   yang "dibuat" — alamat apa pun @domain langsung aktif tanpa didaftarkan.
+   yang "dibuat", alamat apa pun @domain langsung aktif tanpa didaftarkan.
    Jadi daftar ini digabung dari 2 sumber yang memang bisa dilihat webmail:
    (1) nama pengirim yang kamu simpan di browser ini (terdaftar),
    (2) alamat yang pernah menerima email, diambil dari kolom "Ke" di Inbox. */
@@ -512,7 +516,7 @@ async function mintGuestAddress(){
   try{
     res=await fetch(base+"/api/public/create-address", { method:"POST" });
     json=await res.json().catch(()=>null);
-  }catch(e){ return { ok:false, error:"Could not reach the Worker — check your connection and try again." }; }
+  }catch(e){ return { ok:false, error:"Could not reach the Worker, check your connection and try again." }; }
   if(!res.ok) return { ok:false, error:(json && json.error) || "Could not create a temporary address." };
   const addr=json && json.data ? json.data.address : "";
   if(!addr) return { ok:false, error:"The Worker did not return an address." };
@@ -538,7 +542,7 @@ function enterGuest(){
   state.mode="guest"; state.search=""; render(); loadGuestInbox();
 }
 function rotateGuestAddress(){
-  if(state.guestCreated.length>=3){ toast("Maximum 3 temporary addresses — you have already used all three. Tap one below to switch."); return; }
+  if(state.guestCreated.length>=3){ toast("Maximum 3 temporary addresses, you have already used all three. Tap one below to switch."); return; }
   mintGuestAddress().then(m=>{
     if(!m.ok){ toast(m.error); return; }
     state.guestAddress=m.address;
@@ -614,7 +618,7 @@ function guestReadHtml(){
       +'<hr style="border:0;border-top:1px solid var(--border);margin:18px 0">'
       +(m.html? '<div class="email-body">'+sanitizeHtml(m.html)+"</div>" : '<pre class="plain">'+esc(m.text||"(This email has no text content.)")+"</pre>")
       +(atts.length? '<div style="margin-top:20px"><b>Attachments ('+atts.length+')</b>'+atts.map(a=>attHtml(a, state.guestOpenId, true)).join("")+"</div>":"")
-      +'<p class="small" style="margin-top:20px">Guest mode: read-only — you cannot reply or forward.</p>'
+      +'<p class="small" style="margin-top:20px">Guest mode: read-only, you cannot reply or forward.</p>'
       +"</article>";
   }
   return '<div class="overlay"><div class="overlay-inner"><div class="overlay-head"><button class="icon-btn" onclick="closeGuestRead()" aria-label="Back">'+ic('chevron-left')+'</button><span style="font-weight:700">Read email</span></div>'+inner+"</div></div>";
@@ -628,7 +632,7 @@ function guestHtml(){
   const n=state.guestCreated.length;
   const maxed=n>=3;
   const chips=n>1 ? '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">'+state.guestCreated.map(e=>'<button class="chip" style="'+(e===a?"background:var(--accent);color:#fff;border-color:var(--accent);font-weight:800;":"")+'" onclick="switchGuestAddress(\''+esc(e)+'\')">'+esc(e.split("@")[0])+'</button>').join("")+'</div>' : '';
-  return '<div class="card card-pad section-card" style="text-align:center"><p class="small" style="margin:0 0 6px">Your temporary address ('+n+'/3)</p><p style="font-family:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;font-size:17px;font-weight:800;word-break:break-all;margin:0 0 12px">'+esc(a)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn btn-primary" onclick="copyAddress(\''+esc(a)+'\')">'+ic('clipboard')+' Copy address</button><button class="btn" onclick="loadGuestInbox()">'+ic('refresh')+' Check now</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px"><button class="btn" onclick="rotateGuestAddress()">'+ic('repeat')+' New address</button></div>'+chips+(maxed?'<p class="small" style="margin:12px 0 0">You have used 3/3 temporary addresses (maximum, recorded on the server, forever). Tap one of the addresses above to switch.</p>':'<p class="small" style="margin:12px 0 0">Anyone who knows this address can read its inbox — do not use it for anything important.</p>')+'</div>'
+  return '<div class="card card-pad section-card" style="text-align:center"><p class="small" style="margin:0 0 6px">Your temporary address ('+n+'/3)</p><p style="font-family:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;font-size:17px;font-weight:800;word-break:break-all;margin:0 0 12px">'+esc(a)+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn btn-primary" onclick="copyAddress(\''+esc(a)+'\')">'+ic('clipboard')+' Copy address</button><button class="btn" onclick="loadGuestInbox()">'+ic('refresh')+' Check now</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px"><button class="btn" onclick="rotateGuestAddress()">'+ic('repeat')+' New address</button></div>'+chips+(maxed?'<p class="small" style="margin:12px 0 0">You have used 3/3 temporary addresses (maximum, recorded on the server, forever). Tap one of the addresses above to switch.</p>':'<p class="small" style="margin:12px 0 0">Anyone who knows this address can read its inbox, do not use it for anything important.</p>')+'</div>'
     +'<div class="toolbar"><div class="search"><span>'+ic('search')+'</span><input id="search-input" type="search" placeholder="Search sender or subject\u2026" value="'+esc(state.search)+'" oninput="onSearch(this.value)"></div></div>'
     + guestListHtml();
 }
@@ -643,7 +647,7 @@ function computeAddresses(){
 }
 function addrListHtml(){
   const list=computeAddresses();
-  if(!list.length) return '<div class="card empty"><b>No addresses yet</b>Create one above — the address is active right away.</div>';
+  if(!list.length) return '<div class="card empty"><b>No addresses yet</b>Create one above, the address is active right away.</div>';
   return '<div class="card"><ul class="list">'+list.map(a=>{
     const active=a.email===state.activeAddress;
     const meta=a.count ? a.count+" email"+(a.last?" · last "+fmtListDate(a.last):"") : "No incoming mail yet";
@@ -678,7 +682,7 @@ function addrManageHtml(){
   if(open){
     h+='<div style="margin-top:12px"><div class="input-row"><input id="a-name" type="text" placeholder="new-name" style="text-transform:lowercase"><span style="align-self:center;color:var(--dim);font-size:14px;white-space:nowrap">@</span><select id="a-domain" style="flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font-size:14px">'+ADMIN_DOMAINS.map(x=>'<option value="'+x.domain+'"'+(x.domain===cfg.domain?" selected":"")+'>'+x.domain+(x.send?"":" (receive only)")+'</option>').join("")+'</select><button class="btn btn-primary" onclick="createAddress()">\uFF0B Create</button></div>'
     +'<p class="err" id="addr-error"></p>'
-    +'<p class="hint" style="margin:8px 0 0">Pick a domain, type a name — the address is active right away. Receive-only domains can receive mail here but cannot send. Tap an address below to view its inbox.</p>'
+    +'<p class="hint" style="margin:8px 0 0">Pick a domain, type a name, the address is active right away. Receive-only domains can receive mail here but cannot send. Tap an address below to view its inbox.</p>'
     +'<div id="addr-list" style="margin-top:12px">'+addrListHtml()+'</div></div>';
   }
   return h+'</div>';
@@ -689,12 +693,12 @@ function createAddress(){
   const name=(inp.value||"").trim().toLowerCase();
   if(err) err.textContent="";
   if(!name){ if(err) err.textContent="Enter an address name first."; return; }
-  if(!validLocalpart(name)){ if(err) err.textContent="Invalid name. Use lowercase letters, numbers, dots, dashes, underscores — starting and ending with a letter or number."; return; }
+  if(!validLocalpart(name)){ if(err) err.textContent="Invalid name. Use lowercase letters, numbers, dots, dashes, underscores, starting and ending with a letter or number."; return; }
   const domEl=document.getElementById("a-domain"); const email=name+"@"+((domEl&&domEl.value)||cfg.domain).toLowerCase();
   if(identities.some(i=>i.email.toLowerCase()===email)){ if(err) err.textContent=email+" is already registered."; return; }
   const disp=name.charAt(0).toUpperCase()+name.slice(1);
   identities.push({id:Date.now(), name:disp, email:email}); saveIdent();
-  state.activeAddress=email; LS.set("active_address", email); state.search=""; state.tab="inbox"; render(); toast(email+" created & active right away — the inbox has switched to this address.");
+  state.activeAddress=email; LS.set("active_address", email); state.search=""; state.tab="inbox"; render(); toast(email+" created & active right away, the inbox has switched to this address.");
 }
 function registerAddress(email){
   email=(email||"").toLowerCase();
@@ -711,7 +715,7 @@ function copyAddress(email){
 function fallbackCopy(text, done){ const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ toast(text); } ta.remove(); }
 function sentHtml(){
   if(!sentLocal.length) return '<div class="card empty"><b>No sent mail yet</b>Mail you send from this webmail is recorded here.<br><span class="small">Note: this list is only stored on this device.</span></div>';
-  return '<div class="card"><ul class="list">'+sentLocal.map(s=>'<li><div style="padding:14px 16px"><div style="display:flex;gap:8px"><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">To: '+esc((s.to||[]).join(", "))+'</span><span class="row-date">'+esc(fmtListDate(s.created_at))+'</span></div><div class="row-subj">'+esc(s.subject||"(no subject)")+(s.attachments&&s.attachments.length?" "+ic('paperclip',14):"")+'</div><div class="row-snip">'+esc(String(s.body_text||"").replace(/\s+/g," ").slice(0,120)||"—")+'</div></div></li>').join("")+"</ul></div>";
+  return '<div class="card"><ul class="list">'+sentLocal.map(s=>'<li><div style="padding:14px 16px"><div style="display:flex;gap:8px"><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">To: '+esc((s.to||[]).join(", "))+'</span><span class="row-date">'+esc(fmtListDate(s.created_at))+'</span></div><div class="row-subj">'+esc(s.subject||"(no subject)")+(s.attachments&&s.attachments.length?" "+ic('paperclip',14):"")+'</div><div class="row-snip">'+esc(String(s.body_text||"").replace(/\s+/g," ").slice(0,120)||"-")+'</div></div></li>').join("")+"</ul></div>";
 }
 async function getGuestAttachmentUrl(emailId, attId){
   try{
@@ -725,7 +729,7 @@ function isImageAtt(a){ return /^image\//i.test(a.content_type||""); }
 function attHtml(a, emailId, guest){
   const chip='<div class="attach">'+ic('paperclip')+'<span style="flex:1;min-width:0"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px">'+esc(a.filename||"attachment")+'</span><span style="font-size:12px;color:var(--dim)">'+esc(a.content_type||"file")+" · "+esc(fmtSize(a.size))+'</span></span><button class="btn" style="min-height:40px" onclick="'+(guest?"downloadGuestAttachment":"downloadAttachment")+'(\''+esc(emailId)+'\',\''+esc(a.id)+'\',\''+esc(a.filename||"attachment")+'\')">Download</button></div>';
   if(!isImageAtt(a)) return chip;
-  return chip+'<div class="att-prev"><img class="att-img" data-email="'+esc(emailId)+'" data-att="'+esc(a.id)+'" data-guest="'+(guest?"1":"0")+'" alt="'+esc(a.filename||"attachment")+'" style="display:none"><span class="small att-loading">Loading preview…</span></div>';
+  return chip+'<div class="att-prev"><img decoding="async" loading="lazy" class="att-img" data-email="'+esc(emailId)+'" data-att="'+esc(a.id)+'" data-guest="'+(guest?"1":"0")+'" alt="'+esc(a.filename||"attachment")+'" style="display:none"><span class="small att-loading">Loading preview…</span></div>';
 }
 async function loadAttPreviews(){
   const imgs=document.querySelectorAll("img.att-img[data-att]:not([data-done])");
@@ -772,10 +776,10 @@ function composeHtml(){
   if(!senderIdentities().length) return '<div class="overlay"><div class="overlay-inner"><div class="overlay-head"><button class="icon-btn" onclick="closeCompose()">'+ic('x')+'</button><h2>'+esc(c.title)+'</h2></div><div class="card card-pad"><b>No sender name yet.</b><p class="muted">Add a sender address first (for example hello@'+esc(cfg.domain)+') in Settings.</p><br><button class="btn btn-primary" onclick="closeCompose();goTab(\'settings\')">Open Settings</button></div></div></div>';
   const opts=senderIdentities().map(i=>'<option value="'+esc(i.email)+'"'+(i.email===c.fromEmail?" selected":"")+">"+esc(i.name)+" &lt;"+esc(i.email)+"&gt;</option>").join("");
   return '<div class="overlay"><div class="overlay-inner"><div class="overlay-head"><button class="icon-btn" onclick="closeCompose()">'+ic('x')+'</button><h2 style="flex:1">'+esc(c.title)+'</h2><button class="btn btn-primary" id="send-btn" onclick="doSend()">'+ic('send')+' Send</button></div>'
-    +(c._draftRestored?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 2px 0"><span class="small">Draft restored — last saved '+esc(new Date(c._draftSavedAt||Date.now()).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"}))+' (attachments are not saved in drafts)</span><button class="btn" style="min-height:30px;padding:2px 10px" onclick="discardDraft()">Discard draft</button></div>':'')
+    +(c._draftRestored?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 2px 0"><span class="small">Draft restored, last saved '+esc(new Date(c._draftSavedAt||Date.now()).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"}))+' (attachments are not saved in drafts)</span><button class="btn" style="min-height:30px;padding:2px 10px" onclick="discardDraft()">Discard draft</button></div>':'')
     +'<div class="card card-pad">'
     +'<div class="field"><label for="c-from">Send as</label><select id="c-from" onchange="updCompose(\'fromEmail\',this.value)">'+opts+'</select></div>'
-    +'<div class="field"><label for="c-to">To</label><input id="c-to" type="text" placeholder="name@email.com — separate with commas if more than one" value="'+esc(c.to)+'" oninput="updCompose(\'to\',this.value)"></div>'
+    +'<div class="field"><label for="c-to">To</label><input id="c-to" type="text" placeholder="name@email.com, separate with commas if more than one" value="'+esc(c.to)+'" oninput="updCompose(\'to\',this.value)"></div>'
     +'<div class="field"><label for="c-cc">Cc <span style="font-weight:400;color:var(--dim)">(optional)</span></label><input id="c-cc" type="text" value="'+esc(c.cc)+'" oninput="updCompose(\'cc\',this.value)"></div>'
     +'<div class="field"><label for="c-bcc">Bcc <span style="font-weight:400;color:var(--dim)">(optional)</span></label><input id="c-bcc" type="text" value="'+esc(c.bcc)+'" oninput="updCompose(\'bcc\',this.value)"></div>'
     +'<div class="field"><label for="c-subj">Subject</label><input id="c-subj" type="text" value="'+esc(c.subject)+'" oninput="updCompose(\'subject\',this.value)"></div>'
@@ -814,7 +818,7 @@ function onAttachFiles(input){
     reader.readAsDataURL(f);
   });
   if(pending && btn) btn.disabled=true;
-  if(skipped) toast("Some files were skipped — attachments are limited to 10 MB total.");
+  if(skipped) toast("Some files were skipped, attachments are limited to 10 MB total.");
   input.value = "";
 }
 function renderAttList(){
@@ -824,17 +828,17 @@ function renderAttList(){
   const sum=document.getElementById("att-summary"); if(sum) sum.textContent = atts.length ? (atts.length+" file"+(atts.length>1?"s":"")+" · "+fmtSize(atts.reduce((s,a)=>s+(a.size||0),0))+" total") : "";
 }
 function removeAttachment(i){ if(!state.compose || !state.compose.attachments) return; state.compose.attachments.splice(i,1); renderAttList(); }
-async function doSend(){ const btn=document.getElementById("send-btn"); const errEl=document.getElementById("compose-error"); if(state.compose && (state.compose._attPending||0)>0){ if(errEl) errEl.textContent="Still reading attached files — please wait a moment."; return; } if(btn){btn.disabled=true; btn.innerHTML="Sending…";} if(errEl) errEl.textContent=""; try{ await sendCurrentCompose(); }catch(e){ if(errEl) errEl.textContent=e.message||"Failed to send email."; if(btn){btn.disabled=false; btn.innerHTML=ic('send')+" Send";} } }
+async function doSend(){ const btn=document.getElementById("send-btn"); const errEl=document.getElementById("compose-error"); if(state.compose && (state.compose._attPending||0)>0){ if(errEl) errEl.textContent="Still reading attached files, please wait a moment."; return; } if(btn){btn.disabled=true; btn.innerHTML="Sending…";} if(errEl) errEl.textContent=""; try{ await sendCurrentCompose(); }catch(e){ if(errEl) errEl.textContent=e.message||"Failed to send email."; if(btn){btn.disabled=false; btn.innerHTML=ic('send')+" Send";} } }
 function newCompose(){ const d=loadDraft(); const defFrom=(identities.find(i=>i.email.toLowerCase()===(state.activeAddress||"").toLowerCase())||identities[0]||{}).email||""; state.compose={ title:"New email", fromEmail:(d&&d.fromEmail&&identities.some(i=>i.email===d.fromEmail))?d.fromEmail:defFrom, to:d?d.to||"":"", cc:d?d.cc||"":"", bcc:d?d.bcc||"":"", subject:d?d.subject||"":"", body:d?d.body||"":"", attachments:[], _draftRestored:!!d, _draftSavedAt:d?d.updated_at:0 }; render(); }
 
 /* ===== Settings v2: 3 kartu terpisah, bukan satu form panjang ===== */
 function settingsHtml(){
   return '<div class="card card-pad section-card"><h2>Connection</h2><p class="muted">This webmail connects through your own Cloudflare Worker. Your Resend API key lives in the Worker, not in this file.</p>'
-    +'<div class="field" style="margin-top:14px"><label for="s-url">Your Worker URL</label><input id="s-url" type="url" placeholder="https://your-worker-name.workers.dev" value="'+esc(cfg.proxyUrl)+'"><p class="hint">It ends with <b>.workers.dev</b> — it appears after you deploy worker.js on Cloudflare.</p></div>'
-    +'<div class="field"><label for="s-pass">Worker password</label><div class="input-row"><input id="s-pass" type="'+(state.showPass?"text":"password")+'" placeholder="Exactly as you set it in the Worker" value="'+esc(cfg.proxyPassword)+'"><button class="icon-btn" type="button" onclick="togglePass()">'+(state.showPass?ic('eye-off'):ic('eye'))+'</button></div><p class="hint">Do not share this URL + password with anyone — anyone who knows both can read &amp; send mail as you.</p></div>'
+    +'<div class="field" style="margin-top:14px"><label for="s-url">Your Worker URL</label><input id="s-url" type="url" placeholder="https://your-worker-name.workers.dev" value="'+esc(cfg.proxyUrl)+'"><p class="hint">It ends with <b>.workers.dev</b>, it appears after you deploy worker.js on Cloudflare.</p></div>'
+    +'<div class="field"><label for="s-pass">Worker password</label><div class="input-row"><input id="s-pass" type="'+(state.showPass?"text":"password")+'" placeholder="Exactly as you set it in the Worker" value="'+esc(cfg.proxyPassword)+'"><button class="icon-btn" type="button" onclick="togglePass()">'+(state.showPass?ic('eye-off'):ic('eye'))+'</button></div><p class="hint">Do not share this URL + password with anyone, anyone who knows both can read &amp; send mail as you.</p></div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" onclick="saveSettings()">Save</button><button class="btn" id="test-btn" onclick="doTest()">Test connection</button></div>'
     +'<p id="settings-msg" style="margin-top:10px"></p>'
-    +'<p class="hint">Status: '+(configured()?'<span style="color:var(--ok);font-weight:700">Already filled in — press Test connection to verify</span>':'<span style="color:var(--warn);font-weight:700">Not filled in yet</span>')+'</p></div>'
+    +'<p class="hint">Status: '+(configured()?'<span style="color:var(--ok);font-weight:700">Already filled in, press Test connection to verify</span>':'<span style="color:var(--warn);font-weight:700">Not filled in yet</span>')+'</p></div>'
     +'<div class="card card-pad section-card"><h2>Sender name</h2><p class="muted">Any @'+esc(cfg.domain)+' address can receive mail automatically. This list is only the names + addresses shown when you send.</p>'
     +(identities.length? '<div class="card" style="margin-top:12px"><ul class="list">'+identities.map(i=>'<li><div style="display:flex;gap:12px;align-items:center;padding:12px 16px"><span class="avatar">'+esc(initialsOf(i.email))+'</span><span style="flex:1;min-width:0"><span style="display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(i.name)+'</span><span style="font-family:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;font-size:12px;color:var(--dim)">'+esc(i.email)+'</span></span><button class="btn" style="min-height:40px;color:var(--bad)" onclick="removeIdentity(\''+esc(i.email)+'\')">Delete</button></div></li>').join("")+"</ul></div>":"<p class=\"muted\" style=\"margin-top:12px\">No sender name yet.</p>")
     +'<div class="field" style="margin-top:14px"><label for="i-name">Display name</label><input id="i-name" type="text" placeholder="e.g. Terablox"></div>'
@@ -844,13 +848,13 @@ function settingsHtml(){
     +'<div class="kv"><b>Domain</b><span>@'+esc(cfg.domain)+'</span></div>'
     +'<div class="kv"><b>Resend quota</b><span>3,000 emails/month, max 100/day (free plan)</span></div>'
     +'<div class="kv"><b>Refreshing</b><span>Automatic every 2 minutes while this file is open. No background sync when the file is closed.</span></div>'
-    +'<div class="kv"><b>New mail alerts</b><span>'+(state.notifyEnabled?"On — you will be notified when new mail arrives.":"Off.")+' <button class="btn" style="min-height:38px;margin-top:6px" onclick="toggleNotify()">'+(state.notifyEnabled?"Turn off":"Turn on")+'</button><br><span class="small">Shows a message here and, if you allow it, a browser notification when new mail arrives while this page is open.</span></span></div>'
+    +'<div class="kv"><b>New mail alerts</b><span>'+(state.notifyEnabled?"On, you will be notified when new mail arrives.":"Off.")+' <button class="btn" style="min-height:38px;margin-top:6px" onclick="toggleNotify()">'+(state.notifyEnabled?"Turn off":"Turn on")+'</button><br><span class="small">Shows a message here and, if you allow it, a browser notification when new mail arrives while this page is open.</span></span></div>'
     +'<div class="kv"><b>Stored data</b><span>Only in this browser (localStorage). Switching browsers means setting up the connection &amp; sender names again.</span></div>'
     +'<div style="margin-top:14px"><button class="btn" style="color:var(--bad)" onclick="disconnect()">Disconnect</button></div></div>'
-    +'<div class="card card-pad section-card"><h2>Public mode &amp; security</h2><p class="muted">This file is safe to host publicly: no API key, password, or real Worker URL is written in it. Guests can only use a temporary address <b>tmp-xxxxxxxxxx@'+esc(cfg.domain)+'</b> (read-only, via the Worker public routes) and never see the owner inbox, addresses, or settings.</p><p class="muted" style="margin-top:8px">If this file is opened on a shared / public device, lock it or delete your data when done:</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" onclick="lockOwner()">'+ic('lock')+' Lock (back to the guest page)</button><button class="btn" style="color:var(--bad)" onclick="wipeAllData()">'+ic('trash')+' Delete all data on this device</button></div><p class="hint" style="margin-top:10px">Turn guest mode off any time from the Worker: set <b>PUBLIC_ENABLED=false</b> then Deploy — owner mode keeps working.</p></div>';
+    +'<div class="card card-pad section-card"><h2>Public mode &amp; security</h2><p class="muted">This file is safe to host publicly: no API key, password, or real Worker URL is written in it. Guests can only use a temporary address <b>tmp-xxxxxxxxxx@'+esc(cfg.domain)+'</b> (read-only, via the Worker public routes) and never see the owner inbox, addresses, or settings.</p><p class="muted" style="margin-top:8px">If this file is opened on a shared / public device, lock it or delete your data when done:</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" onclick="lockOwner()">'+ic('lock')+' Lock (back to the guest page)</button><button class="btn" style="color:var(--bad)" onclick="wipeAllData()">'+ic('trash')+' Delete all data on this device</button></div><p class="hint" style="margin-top:10px">Turn guest mode off any time from the Worker: set <b>PUBLIC_ENABLED=false</b> then Deploy, owner mode keeps working.</p></div>';
 }
 function saveSettings(){ cfg.proxyUrl=document.getElementById("s-url").value.trim(); cfg.proxyPassword=document.getElementById("s-pass").value; saveCfg(); const m=document.getElementById("settings-msg"); if(m) m.innerHTML='<span class="oktxt">Saved in this browser.</span>'; if(configured()) loadInbox(); }
-async function doTest(){ saveSettingsSilent(); const btn=document.getElementById("test-btn"); const m=document.getElementById("settings-msg"); if(btn){btn.disabled=true; btn.textContent="Testing…";} if(m) m.textContent=""; try{ await testConnection(); if(m) m.innerHTML='<span class="oktxt">Connection successful — the Worker is live and the Resend API key is valid.</span>'; loadInbox(); }catch(e){ if(m) m.innerHTML='<span class="err">'+esc(e.message||"Connection failed.")+"</span>"; } if(btn){btn.disabled=false; btn.textContent="Test connection";} }
+async function doTest(){ saveSettingsSilent(); const btn=document.getElementById("test-btn"); const m=document.getElementById("settings-msg"); if(btn){btn.disabled=true; btn.textContent="Testing…";} if(m) m.textContent=""; try{ await testConnection(); if(m) m.innerHTML='<span class="oktxt">Connection successful, the Worker is live and the Resend API key is valid.</span>'; loadInbox(); }catch(e){ if(m) m.innerHTML='<span class="err">'+esc(e.message||"Connection failed.")+"</span>"; } if(btn){btn.disabled=false; btn.textContent="Test connection";} }
 function saveSettingsSilent(){ const u=document.getElementById("s-url"), p=document.getElementById("s-pass"); if(u) cfg.proxyUrl=u.value.trim(); if(p) cfg.proxyPassword=p.value; saveCfg(); }
 function addIdentity(){ const name=document.getElementById("i-name").value.trim(); const email=document.getElementById("i-email").value.trim().toLowerCase(); const err=document.getElementById("identity-error"); err.textContent=""; if(!name||!email){ err.textContent="Name and email address are required."; return; } if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent="The email address format is invalid."; return; } if(!isAdminDomain(email)){ err.textContent="Use one of the connected domains."; return; } if(identities.some(i=>i.email===email)){ err.textContent="This sender name already exists."; return; } identities.push({id:Date.now(), name:name, email:email}); saveIdent(); render(); toast("Sender name added."); }
 function removeIdentity(email){ identities=identities.filter(i=>i.email!==email); saveIdent(); render(); }
@@ -883,7 +887,7 @@ function render(){
   else if(state.tab==="sent") main=sentHtml();
   else main=settingsHtml();
 
-  const pageTitle = needsSetup ? "Set up first — it only takes a moment" : state.tab==="inbox" ? "Inbox" : state.tab==="sent" ? "Sent" : "Settings";
+  const pageTitle = needsSetup ? "Set up first, it only takes a moment" : state.tab==="inbox" ? "Inbox" : state.tab==="sent" ? "Sent" : "Settings";
   const pageSub = needsSetup ? "3 steps, no technical jargon." : state.tab==="sent" ? "Only stored on this device." : state.tab==="settings" ? "Connection, sender names, and quota info." : (state.activeAddress ? esc(state.activeAddress) : "@"+esc(cfg.domain));
 
   app.innerHTML='<header class="header"><div class="header-in"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2.5" width="8" height="6" rx="1" fill="#fff" stroke="none"/><rect x="2.5" y="8" width="19" height="11.5" rx="2"/><path d="M3.5 9.5 12 15.5l8.5-6"/></svg></span><span><span class="brand-name">TheMail</span><br><span class="brand-sub">@'+esc(cfg.domain)+'</span></span></div>'+statusPill()+themeBtn()+'</div></header>'
@@ -912,5 +916,14 @@ render();
 if(state.mode==="owner" && configured()) loadInbox();
 if(state.mode==="guest"){ if(!state.guestAddress){ enterGuest(); } else { loadGuestInbox(); } }
 </script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"34034428b08d4fcb9ba64d9725116b25","r":1,"spa":2}' crossorigin="anonymous"></script>
+<script id="fps60-opt-js">
+(function(){
+  // Pause CSS animations in off-screen sections so they cost no frames.
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){e.target.classList.toggle('fps60-paused',!e.isIntersecting);});},{rootMargin:'100px'});
+  document.querySelectorAll('section,footer,header,[class*="anim"],[class*="marquee"],[class*="slider"],[class*="carousel"]').forEach(function(el){io.observe(el);});
+  // Pause everything when tab hidden.
+  document.addEventListener('visibilitychange',function(){document.documentElement.classList.toggle('fps60-paused',document.hidden);});
+})();
+</script><div class="copyright-footnote" style="position:fixed;left:0;right:0;bottom:6px;z-index:9999;pointer-events:none;text-align:center;padding:14px 16px;font-size:12px;opacity:.55;font-family:inherit">© <span class="copyright-year">2026</span> Terablox Mail. All rights reserved.</div><script>document.querySelectorAll(".copyright-year").forEach(function(e){e.textContent=new Date().getFullYear();});</script></body>
 </html>
