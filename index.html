@@ -175,6 +175,22 @@ const PUBLIC_WORKER_URL = "https://mail-terablox.lazulias00.workers.dev";
    "owner" = halaman /admin (langsung mode Pemilik / wizard). File admin.html
    adalah salinan file ini dengan nilai ini diganti "owner". */
 const BOOT_MODE = "guest";
+/* Domain admin (khusus Pemilik): send=true bisa kirim+terima via Resend,
+   send=false terima saja (forward Cloudflare ke inbox teramail). */
+const ADMIN_DOMAINS = [
+  {domain:"terablox.store", send:true},
+  {domain:"monetra.cv", send:true},
+  {domain:"rizporto.my.id", send:true},
+  {domain:"sonara.web.id", send:false},
+  {domain:"ogv.web.id", send:false},
+  {domain:"skdcpns.web.id", send:false},
+  {domain:"dessynur.cv", send:false},
+  {domain:"ecimanager.cv", send:false},
+  {domain:"ecinyamamas.my.id", send:false}
+];
+function isAdminDomain(email){ const d=(email||"").split("@")[1]||""; return ADMIN_DOMAINS.some(x=>x.domain===d.toLowerCase()); }
+function canSendFrom(email){ const d=(email||"").split("@")[1]||""; const hit=ADMIN_DOMAINS.find(x=>x.domain===d.toLowerCase()); return !!(hit && hit.send); }
+function senderIdentities(){ return identities.filter(i=>canSendFrom(i.email)); }
 const LS = {
   get(k, fb){ try{ const v = localStorage.getItem("tbm_"+k); return v===null?fb:JSON.parse(v); }catch(e){ return fb; } },
   set(k, v){ try{ localStorage.setItem("tbm_"+k, JSON.stringify(v)); }catch(e){} },
@@ -382,8 +398,8 @@ function toggleNotify(){
 function toggleUnreadOnly(){ state.unreadOnly=!state.unreadOnly; render(); }
 function identityForIncoming(m){
   const addrs=[...(m.to||[]), ...(m.cc||[])].map(a=>parseAddress(a).email.toLowerCase());
-  const hit=identities.find(i=>addrs.includes(i.email.toLowerCase()));
-  return (hit||identities[0]||{}).email||"";
+  const hit=identities.find(i=>addrs.includes(i.email.toLowerCase()) && canSendFrom(i.email));
+  return (hit||senderIdentities()[0]||{}).email||"";
 }
 function statusPill(){
   if(state.mode==="guest") return '<span class="status off"><span class="dot"></span>Guest Mode</span>';
@@ -443,7 +459,7 @@ function doWizardIdentity(){
   const m=document.getElementById("wizard-msg");
   if(!name||!email){ if(m) m.textContent="Name and email address are required."; return; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ if(m) m.textContent="The email address format is invalid."; return; }
-  if(!email.endsWith("@"+cfg.domain.toLowerCase())){ if(m) m.textContent="The address must use @"+cfg.domain+"."; return; }
+  if(!isAdminDomain(email)){ if(m) m.textContent="Use one of the connected domains (terablox.store, monetra.cv, rizporto.my.id, sonara.web.id, ogv.web.id, skdcpns.web.id, dessynur.cv, ecimanager.cv, ecinyamamas.my.id)."; return; }
   if(!identities.some(i=>i.email===email)) identities.push({id:Date.now(), name:name, email:email});
   saveIdent(); state.setupStep=3; render();
 }
@@ -619,7 +635,7 @@ function guestHtml(){
 function computeAddresses(){
   const map={};
   identities.forEach(i=>{ const e=(i.email||"").toLowerCase(); if(e) map[e]={email:e,name:i.name||"",registered:true,count:0,last:null,sent:0}; });
-  state.messages.forEach(m=>{ (m.to||[]).forEach(raw=>{ const e=parseAddress(raw).email.toLowerCase(); if(!e || !e.endsWith("@"+cfg.domain.toLowerCase())) return; if(!map[e]) map[e]={email:e,name:"",registered:false,count:0,last:null,sent:0}; map[e].count++; if(!map[e].last || m.created_at>map[e].last) map[e].last=m.created_at; }); });
+  state.messages.forEach(m=>{ (m.to||[]).forEach(raw=>{ const e=parseAddress(raw).email.toLowerCase(); if(!e || !isAdminDomain(e)) return; if(!map[e]) map[e]={email:e,name:"",registered:false,count:0,last:null,sent:0}; map[e].count++; if(!map[e].last || m.created_at>map[e].last) map[e].last=m.created_at; }); });
   sentLocal.forEach(s=>{ const e=(s.from||"").toLowerCase(); if(map[e]) map[e].sent++; });
   const list=Object.values(map);
   list.sort((a,b)=> (b.registered-a.registered) || (b.count-a.count) || (b.sent-a.sent) || (a.email<b.email?-1:1));
@@ -660,9 +676,9 @@ function addrManageHtml(){
   const open=state.addrManageOpen;
   let h='<div class="card" style="padding:12px 14px;margin-bottom:12px"><button onclick="toggleAddrManage()" style="width:100%;display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px 2px;font-weight:800;font-size:14.5px;text-align:left">'+ic('list')+' Manage addresses ('+total+')<span style="margin-left:auto;color:var(--dim);display:inline-flex;'+(open?"transform:rotate(180deg);":"")+'">'+ic('chevron-down')+'</span></button>';
   if(open){
-    h+='<div style="margin-top:12px"><div class="input-row"><input id="a-name" type="text" placeholder="new-name" style="text-transform:lowercase"><span style="align-self:center;color:var(--dim);font-size:14px;white-space:nowrap">@'+esc(cfg.domain)+'</span><button class="btn btn-primary" onclick="createAddress()">\uFF0B Create</button></div>'
+    h+='<div style="margin-top:12px"><div class="input-row"><input id="a-name" type="text" placeholder="new-name" style="text-transform:lowercase"><span style="align-self:center;color:var(--dim);font-size:14px;white-space:nowrap">@</span><select id="a-domain" style="flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font-size:14px">'+ADMIN_DOMAINS.map(x=>'<option value="'+x.domain+'"'+(x.domain===cfg.domain?" selected":"")+'>'+x.domain+(x.send?"":" (receive only)")+'</option>').join("")+'</select><button class="btn btn-primary" onclick="createAddress()">\uFF0B Create</button></div>'
     +'<p class="err" id="addr-error"></p>'
-    +'<p class="hint" style="margin:8px 0 0">Just type a name — the address is active right away. Tap an address below to view its inbox.</p>'
+    +'<p class="hint" style="margin:8px 0 0">Pick a domain, type a name — the address is active right away. Receive-only domains can receive mail here but cannot send. Tap an address below to view its inbox.</p>'
     +'<div id="addr-list" style="margin-top:12px">'+addrListHtml()+'</div></div>';
   }
   return h+'</div>';
@@ -674,7 +690,7 @@ function createAddress(){
   if(err) err.textContent="";
   if(!name){ if(err) err.textContent="Enter an address name first."; return; }
   if(!validLocalpart(name)){ if(err) err.textContent="Invalid name. Use lowercase letters, numbers, dots, dashes, underscores — starting and ending with a letter or number."; return; }
-  const email=name+"@"+cfg.domain.toLowerCase();
+  const domEl=document.getElementById("a-domain"); const email=name+"@"+((domEl&&domEl.value)||cfg.domain).toLowerCase();
   if(identities.some(i=>i.email.toLowerCase()===email)){ if(err) err.textContent=email+" is already registered."; return; }
   const disp=name.charAt(0).toUpperCase()+name.slice(1);
   identities.push({id:Date.now(), name:disp, email:email}); saveIdent();
@@ -753,8 +769,8 @@ function startReply(all){ const m=state.detail; if(!m) return; const sender=pars
 function startForward(){ const m=state.detail; if(!m) return; const header=["---------- Forwarded message ----------","From: "+(m.from||""),"Date: "+fmtFullDate(m.created_at),"Subject: "+(m.subject||""),"To: "+(m.to||[]).join(", "),"",(m.text||"").trim()].join("\n"); state.compose={ title:"Forward email", fromEmail:identityForIncoming(m), to:"", cc:"", bcc:"", subject:/^fwd:/i.test(m.subject||"")?m.subject:("Fwd: "+(m.subject||"")), body:"\n\n"+header, attachments:[] }; render(); }
 function composeHtml(){
   const c=state.compose; if(!c) return "";
-  if(!identities.length) return '<div class="overlay"><div class="overlay-inner"><div class="overlay-head"><button class="icon-btn" onclick="closeCompose()">'+ic('x')+'</button><h2>'+esc(c.title)+'</h2></div><div class="card card-pad"><b>No sender name yet.</b><p class="muted">Add a sender address first (for example hello@'+esc(cfg.domain)+') in Settings.</p><br><button class="btn btn-primary" onclick="closeCompose();goTab(\'settings\')">Open Settings</button></div></div></div>';
-  const opts=identities.map(i=>'<option value="'+esc(i.email)+'"'+(i.email===c.fromEmail?" selected":"")+">"+esc(i.name)+" &lt;"+esc(i.email)+"&gt;</option>").join("");
+  if(!senderIdentities().length) return '<div class="overlay"><div class="overlay-inner"><div class="overlay-head"><button class="icon-btn" onclick="closeCompose()">'+ic('x')+'</button><h2>'+esc(c.title)+'</h2></div><div class="card card-pad"><b>No sender name yet.</b><p class="muted">Add a sender address first (for example hello@'+esc(cfg.domain)+') in Settings.</p><br><button class="btn btn-primary" onclick="closeCompose();goTab(\'settings\')">Open Settings</button></div></div></div>';
+  const opts=senderIdentities().map(i=>'<option value="'+esc(i.email)+'"'+(i.email===c.fromEmail?" selected":"")+">"+esc(i.name)+" &lt;"+esc(i.email)+"&gt;</option>").join("");
   return '<div class="overlay"><div class="overlay-inner"><div class="overlay-head"><button class="icon-btn" onclick="closeCompose()">'+ic('x')+'</button><h2 style="flex:1">'+esc(c.title)+'</h2><button class="btn btn-primary" id="send-btn" onclick="doSend()">'+ic('send')+' Send</button></div>'
     +(c._draftRestored?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 2px 0"><span class="small">Draft restored — last saved '+esc(new Date(c._draftSavedAt||Date.now()).toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"}))+' (attachments are not saved in drafts)</span><button class="btn" style="min-height:30px;padding:2px 10px" onclick="discardDraft()">Discard draft</button></div>':'')
     +'<div class="card card-pad">'
@@ -836,7 +852,7 @@ function settingsHtml(){
 function saveSettings(){ cfg.proxyUrl=document.getElementById("s-url").value.trim(); cfg.proxyPassword=document.getElementById("s-pass").value; saveCfg(); const m=document.getElementById("settings-msg"); if(m) m.innerHTML='<span class="oktxt">Saved in this browser.</span>'; if(configured()) loadInbox(); }
 async function doTest(){ saveSettingsSilent(); const btn=document.getElementById("test-btn"); const m=document.getElementById("settings-msg"); if(btn){btn.disabled=true; btn.textContent="Testing…";} if(m) m.textContent=""; try{ await testConnection(); if(m) m.innerHTML='<span class="oktxt">Connection successful — the Worker is live and the Resend API key is valid.</span>'; loadInbox(); }catch(e){ if(m) m.innerHTML='<span class="err">'+esc(e.message||"Connection failed.")+"</span>"; } if(btn){btn.disabled=false; btn.textContent="Test connection";} }
 function saveSettingsSilent(){ const u=document.getElementById("s-url"), p=document.getElementById("s-pass"); if(u) cfg.proxyUrl=u.value.trim(); if(p) cfg.proxyPassword=p.value; saveCfg(); }
-function addIdentity(){ const name=document.getElementById("i-name").value.trim(); const email=document.getElementById("i-email").value.trim().toLowerCase(); const err=document.getElementById("identity-error"); err.textContent=""; if(!name||!email){ err.textContent="Name and email address are required."; return; } if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent="The email address format is invalid."; return; } if(!email.endsWith("@"+cfg.domain.toLowerCase())){ err.textContent="The address must use the @"+cfg.domain+" domain."; return; } if(identities.some(i=>i.email===email)){ err.textContent="This sender name already exists."; return; } identities.push({id:Date.now(), name:name, email:email}); saveIdent(); render(); toast("Sender name added."); }
+function addIdentity(){ const name=document.getElementById("i-name").value.trim(); const email=document.getElementById("i-email").value.trim().toLowerCase(); const err=document.getElementById("identity-error"); err.textContent=""; if(!name||!email){ err.textContent="Name and email address are required."; return; } if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent="The email address format is invalid."; return; } if(!isAdminDomain(email)){ err.textContent="Use one of the connected domains."; return; } if(identities.some(i=>i.email===email)){ err.textContent="This sender name already exists."; return; } identities.push({id:Date.now(), name:name, email:email}); saveIdent(); render(); toast("Sender name added."); }
 function removeIdentity(email){ identities=identities.filter(i=>i.email!==email); saveIdent(); render(); }
 function disconnect(){ if(!confirm("Disconnect? The Worker URL and password will be removed from this browser.")) return; cfg.proxyUrl=""; cfg.proxyPassword=""; saveCfg(); state.messages=[]; state.setupStep=1; render(); }
 function goTab(t){ if(t==="addresses") t="inbox"; state.tab=t; render(); if(t==="inbox" && configured() && !state.messages.length) loadInbox(); }
